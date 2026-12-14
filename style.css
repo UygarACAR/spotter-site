@@ -50,3 +50,9 @@ footer a { color: var(--secondary); }
 .invite[hidden] { display: none; }
 .invite-title { font-size: 1.25rem; font-weight: 700; margin: 0 0 14px; color: #f5f5f5; }
 .invite #invite-handle { color: #d4ff3a; }
+
+/* The duo invite page (duo/?c=CODE): three steps. */
+.steps { list-style: none; padding: 0; margin: 28px 0; counter-reset: step; }
+.steps li { counter-increment: step; position: relative; padding: 14px 16px 14px 56px; margin: 8px 0; background: var(--surface); border-radius: 16px; color: var(--secondary); }
+.steps li strong { color: var(--text); }
+.steps li::before { content: counter(step); position: absolute; left: 16px; top: 13px; width: 26px; height: 26px; border-radius: 50%; background: var(--raised); color: var(--text); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
