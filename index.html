@@ -28,9 +28,15 @@
 <nav><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="support/">Support</a></nav></header>
 <main>
 <div class="invite" id="invite" hidden>
-  <p class="invite-title"><span id="invite-handle"></span> uses Spotter. Hold them to it.</p>
-  <p><a class="button" href="https://apps.apple.com/app/id6831641586">Get Spotter on the App Store</a> <a class="button secondary" id="invite-open" href="#">Open their profile</a></p>
-  <p class="muted">Have Spotter already? "Open their profile" takes you straight to them.</p>
+  <p class="eyebrow">Invite</p>
+  <p class="invite-title"><span id="invite-handle"></span> wants to train with you on Spotter.</p>
+  <ol class="steps">
+    <li><strong>Get Spotter</strong> with the button below.</li>
+    <li><strong>Open it and make an account.</strong> When Spotter asks to paste from your browser, allow it: that's the invite coming with you.</li>
+    <li><strong>Your first month of Premium is free,</strong> and <span id="invite-handle-2"></span> is waiting on your Search tab.</li>
+  </ol>
+  <p><a class="button" id="invite-get" href="https://apps.apple.com/app/id6831641586">Get Spotter on the App Store</a></p>
+  <p class="muted">Have Spotter already? <a id="invite-open" href="#">Open their profile in Spotter</a>.</p>
 </div>
 <p class="eyebrow">Workout tracker &amp; log</p>
 <h1>Your squad is watching.</h1>
@@ -49,13 +55,29 @@
 </main>
 <footer><p><a href="https://uygaracar.github.io/spotter-site/licenses/">Licenses</a> · Spotter is made by Uygar Acar. Contact <a href="mailto:uygar0605@icloud.com">uygar0605@icloud.com</a>. <a href="terms/">Terms of Use</a> · <a href="privacy/">Privacy Policy</a></p></footer>
 <script>
-// A shared link looks like ?u=<handle>. Show who sent it; anything that isn't a valid handle is ignored.
+// A shared invite looks like ?u=<handle>, made by the app (InviteLink). Show who sent it; anything that isn't a valid
+// handle is ignored. Nothing is sent anywhere.
 (function () {
   var handle = new URLSearchParams(location.search).get("u") || "";
   if (!/^[a-z0-9][a-z0-9._]{1,18}[a-z0-9]$/.test(handle)) return;
   document.getElementById("invite-handle").textContent = "@" + handle;
+  document.getElementById("invite-handle-2").textContent = "@" + handle;
   document.getElementById("invite-open").href = "spotter://u/" + handle;
   document.getElementById("invite").hidden = false;
+
+  // The App Store can't carry the invite, so the page's address goes on the clipboard first: Spotter reads it once, on
+  // its first launch, and follows them (and starts the free month) when the account is made.
+  var get = document.getElementById("invite-get");
+  get.addEventListener("click", function (event) {
+    var store = get.href;
+    var invite = location.origin + location.pathname + "?u=" + encodeURIComponent(handle);
+    function go() { location.href = store; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      event.preventDefault();
+      navigator.clipboard.writeText(invite).then(go, go);
+      setTimeout(go, 800);
+    }
+  });
 })();
 </script>
 </body>
