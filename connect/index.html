@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect Spotter</title>
+<meta name="description" content="Connect Spotter to your own ChatGPT or Claude with the code from the app.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' https://uygaracar.github.io; script-src 'unsafe-inline'; connect-src https://tvyvdppbudcuautwwssr.supabase.co; form-action 'none'; base-uri 'none'">
+<link rel="apple-touch-icon" href="https://uygaracar.github.io/spotter-site/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="https://uygaracar.github.io/spotter-site/favicon.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="bar"><a class="brand" href="../">SPOTTER<span>.</span></a>
+<nav><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../support/">Support</a></nav></header>
+<main>
+<section id="ask" hidden>
+  <h1>Connect Spotter to <span class="assistant">your assistant</span></h1>
+  <p class="lead" id="lead">Type the code the Spotter app shows you.</p>
+  <form id="form" class="code-form" autocomplete="off">
+    <label id="label" for="code">Code from the app</label>
+    <input id="code" name="code" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="one-time-code" maxlength="12" placeholder="ABCD-2345" aria-describedby="error" required>
+    <p id="error" class="error" role="alert"></p>
+    <button class="button" id="connect" type="submit">Connect</button>
+    <button class="button secondary" id="cancel" type="button">Cancel</button>
+  </form>
+  <p class="muted" id="no-code">No code yet? In Spotter, open Profile, then Connect your AI in Settings. <a href="spotter://assistants">Open Spotter on this iPhone</a></p>
+  <div class="qa">
+    <details open><summary><span class="assistant">Your assistant</span> will be able to</summary><p>Read your workouts, lifts, routines, goal and weekly target, and add new routines when you ask for them.</p></details>
+    <details open><summary>It won't be able to</summary><p>Change or delete anything, post for you, or see your friends, photos, notes, body measurements or heart rate.</p></details>
+  </div>
+  <p class="muted"><strong>Only go on if you started this yourself</strong> in your own <span class="assistant">assistant</span>. If someone sent you this page or asked for your code, close it. You can disconnect in Spotter at any time.</p>
+</section>
+<section id="none" hidden>
+  <h1 id="none-title">Connect Spotter to Claude</h1>
+  <p class="lead" id="none-text">On your iPhone, open Spotter, then Profile, then Connect your AI in Settings. On a computer, start here: add Spotter in Claude, then type the code from the app.</p>
+  <p id="none-button"><a class="button" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Spotter&amp;connectorUrl=https%3A%2F%2Ftvyvdppbudcuautwwssr.supabase.co%2Ffunctions%2Fv1%2Fconnector%2Fmcp">Add Spotter to Claude</a></p>
+</section>
+<section id="done" hidden>
+  <h1>Connected</h1>
+  <p class="lead">Taking you back to <span class="assistant">your assistant</span>.</p>
+</section>
+<noscript><h1>Connect Spotter</h1><p class="lead">This page needs JavaScript.</p></noscript>
+</main>
+<footer><p><a href="../licenses/">Licenses</a> · Spotter is made by Uygar Acar. Contact <a href="mailto:uygar0605@icloud.com">uygar0605@icloud.com</a>. <a href="../terms/">Terms of Use</a> · <a href="../privacy/">Privacy Policy</a></p></footer>
+<script>
+// The connector sends people here with #request=<one-time id>&assistant=<chatgpt|claude>, and &code=<the app's code> when
+// they came from the app's own button, so there is nothing to type. The code goes to Spotter's server and nowhere else,
+// and the answer is the address to go back to.
+(function () {
+  var API = "https://tvyvdppbudcuautwwssr.supabase.co/functions/v1/connector";
+  var NAMES = { chatgpt: "ChatGPT", claude: "Claude" };
+  var given = new URLSearchParams(location.hash.slice(1));
+  var request = given.get("request") || "";
+  var name = NAMES[given.get("assistant")];
+  var ready = /^[2-9A-Z]{8}$/.test(given.get("code") || "") ? given.get("code") : "";
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id) { ["ask", "none", "done"].forEach(function (s) { $(s).hidden = s !== id; }); }
+
+  if (!/^[A-Za-z0-9_-]{43}$/.test(request) || !name) { show("none"); return; }
+  document.querySelectorAll(".assistant").forEach(function (span) { span.textContent = name; });
+  document.title = "Connect Spotter to " + name;
+  /** Asks for a code, or only for a yes when the app sent one. */
+  function ask(typed) {
+    $("label").hidden = $("code").hidden = $("no-code").hidden = !typed;
+    $("code").value = typed ? "" : ready;
+    $("lead").textContent = typed ? "Type the code the Spotter app shows you." : "Tap Connect, and " + name + " can answer from your workouts.";
+  }
+  ask(!ready);
+  show("ask");
+  if (!ready) { $("code").focus(); }
+
+  function busy(on) { $("connect").disabled = $("cancel").disabled = on; }
+  function fail(text) { $("error").textContent = text; busy(false); if (!$("code").hidden) { $("code").focus(); } }
+  function over() {
+    $("none-title").textContent = "This took too long";
+    $("none-text").textContent = "Go back to " + name + " and connect Spotter again.";
+    $("none-button").hidden = true;
+    show("none");
+  }
+  function send(path, body) {
+    busy(true);
+    $("error").textContent = "";
+    return fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (answer) { return answer.json(); });
+  }
+
+  $("form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    send("/approve", { request: request, code: $("code").value }).then(function (answer) {
+      if (answer.redirect) { show("done"); location.replace(answer.redirect); return; }
+      if (answer.error === "expired") { over(); return; }
+      if (answer.error === "wrong_code") { ask(true); fail("That code didn't work. Codes last ten minutes and work once: get a new one in Spotter."); return; }
+      fail("Something went wrong. Try again in a moment.");
+    }, function () { fail("Couldn't reach Spotter. Check your connection and try again."); });
+  });
+  $("cancel").addEventListener("click", function () {
+    send("/cancel", { request: request }).then(function (answer) {
+      if (answer.redirect) { location.replace(answer.redirect); } else { over(); }
+    }, function () { fail("Couldn't reach Spotter. Check your connection and try again."); });
+  });
+})();
+</script>
+</body>
+</html>
